@@ -110,3 +110,27 @@ dialog h3 { margin: 0 0 14px; }
   #tab-elevation { display: block !important; }
   .elevation { overflow: visible; }
 }
+
+/* ---------- Sign-in, teams, toasts ---------- */
+.auth { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.auth-card { width: min(400px, 100%); background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+.auth-card h2 { margin: 8px 0 0; font-size: 20px; }
+.auth-card .sub { color: var(--muted); margin: 0; }
+.auth-card label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.auth-card button { padding: 9px; }
+.auth-msg { margin: 0; min-height: 1em; font-size: 13px; color: var(--danger); }
+.auth-msg.ok { color: #10b981; }
+.auth-links { font-size: 13px; color: var(--muted); text-align: center; }
+.auth-links a { color: var(--accent); text-decoration: none; }
+.cloud-bar { display: flex; align-items: center; gap: 6px; margin-right: 10px; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--border); color: var(--muted); text-transform: capitalize; }
+.muted-small { color: var(--muted); font-size: 12px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-dlg h4 { font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: .05em; margin: 18px 0 8px; }
+.team-dlg .row { display: flex; gap: 6px; }
+.team-dlg .row input { flex: 1; }
+.team-dlg .sub { color: var(--muted); font-size: 12px; }
+.team-dlg .table td { white-space: normal; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 20px); background: var(--panel2); border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; opacity: 0; transition: .2s; pointer-events: none; z-index: 60; box-shadow: 0 8px 24px #0008; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media print { .auth, .toast { display: none !important; } }
+body.loading .layout { pointer-events: none; opacity: .5; }

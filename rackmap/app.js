@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
+import { cloud } from './cloud.js';
 
 // ---------- Constants ----------
 const STORAGE_KEY = 'rackmap.v1';
@@ -24,8 +25,8 @@ const STATUSES = ['active', 'planned', 'spare', 'faulty', 'decommissioned'];
 const FACES = { front: 'Front', rear: 'Rear', full: 'Full depth' };
 
 // ---------- State ----------
-const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-let state = load();
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+let state = cloud.enabled ? { sites: [], currentSiteId: null } : load();
 const ui = { tab: 'view3d', rackId: null, deviceId: null };
 
 function load() {
@@ -35,7 +36,35 @@ function load() {
   } catch { /* fall through */ }
   return sampleData();
 }
-function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function save() {
+  if (!cloud.enabled) { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return; }
+  if (cloud.team) localStorage.setItem('rackmap.site.' + cloud.team.id, state.currentSiteId || '');
+  cloud.sync(state.sites);
+}
+const canEdit = () => !cloud.enabled || (cloud.team && cloud.role !== 'viewer');
+function readOnly() {
+  if (canEdit()) return false;
+  toast('You have view-only access to this team.'); return true;
+}
+let toastTimer;
+function toast(msg) {
+  let el = document.getElementById('toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
+}
+// Give every record a fresh id (used when importing into a shared team).
+function remapIds(data) {
+  const m = new Map(), nid = (old) => { if (!m.has(old)) m.set(old, uid()); return m.get(old); };
+  for (const st of data.sites) {
+    st.id = nid(st.id);
+    st.racks.forEach((r) => { r.id = nid(r.id); });
+    st.devices.forEach((d) => { d.id = nid(d.id); d.rackId = nid(d.rackId); });
+    st.connections.forEach((c) => { c.id = nid(c.id); c.a.deviceId = nid(c.a.deviceId); c.b.deviceId = nid(c.b.deviceId); });
+  }
+  data.currentSiteId = data.currentSiteId && m.get(data.currentSiteId);
+  return data;
+}
 function commit() { save(); render(); }
 
 function sampleData() {
@@ -103,6 +132,7 @@ function devLabel(id) { const d = devById(id); if (!d) return '(deleted)'; const
 
 // ---------- Modal form ----------
 function openForm(title, fields, values, onSave) {
+  if (readOnly()) return;
   const dlg = $('#modal'), body = $('#modalBody');
   $('#modalTitle').textContent = title;
   $('#modalError').textContent = '';
@@ -153,6 +183,7 @@ function siteForm(existing) {
   });
 }
 function deleteSite(s) {
+  if (readOnly()) return;
   if (!confirm(`Delete site "${s.name}" and everything in it?`)) return;
   state.sites = state.sites.filter((x) => x.id !== s.id);
   state.currentSiteId = state.sites[0]?.id || null; ui.rackId = null; ui.deviceId = null;
@@ -186,6 +217,7 @@ function rackForm(existing) {
   });
 }
 function deleteRack(r) {
+  if (readOnly()) return;
   const s = site();
   if (!confirm(`Delete rack "${r.name}" and its ${rackDevices(r.id).length} device(s)?`)) return;
   const ids = new Set(rackDevices(r.id).map((d) => d.id));
@@ -227,6 +259,7 @@ function deviceForm(existing, preset = {}) {
   });
 }
 function duplicateDevice(d) {
+  if (readOnly()) return;
   const rack = rackById(d.rackId);
   for (let u = d.u + d.size; u + d.size - 1 <= rack.heightU; u++) {
     if (!conflict(rack, null, u, d.size, d.face)) {
@@ -237,6 +270,7 @@ function duplicateDevice(d) {
   alert('No free space above this device to place a copy.');
 }
 function deleteDevice(d) {
+  if (readOnly()) return;
   if (!confirm(`Delete ${d.name}? Its connections are removed too.`)) return;
   const s = site();
   s.devices = s.devices.filter((x) => x.id !== d.id);
@@ -364,6 +398,7 @@ let drag = null;
 $('#elevation').addEventListener('pointerdown', (e) => {
   const el = e.target.closest('.dev'); if (!el) return;
   const d = devById(el.dataset.id); if (!d) return;
+  if (!canEdit()) { ui.deviceId = d.id; render(); return; }
   drag = { el, d, startY: e.clientY, startU: d.u, newU: d.u, moved: false, uPx: Number($('#elevation').dataset.upx) };
   el.setPointerCapture(e.pointerId);
 });
@@ -624,14 +659,14 @@ $('#details').addEventListener('click', (e) => {
   })[act]?.();
 });
 $('#exportBtn').addEventListener('click', () => download(`rackmap-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state, null, 2), 'application/json'));
-$('#importBtn').addEventListener('click', () => $('#importFile').click());
+$('#importBtn').addEventListener('click', () => { if (!readOnly()) $('#importFile').click(); });
 $('#importFile').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const data = JSON.parse(await f.text());
     if (!Array.isArray(data.sites)) throw new Error('Not a RackMap backup file.');
-    if (!confirm(`Replace all current data with ${data.sites.length} site(s) from ${f.name}?`)) return;
-    state = data; ui.rackId = null; ui.deviceId = null; fit3d = true; commit();
+    if (!confirm(`Replace all ${cloud.enabled ? 'of this team’s' : 'current'} data with ${data.sites.length} site(s) from ${f.name}?`)) return;
+    state = cloud.enabled ? remapIds(data) : data; ui.rackId = null; ui.deviceId = null; fit3d = true; commit();
   } catch (err) { alert('Import failed: ' + err.message); }
   e.target.value = '';
 });
@@ -641,5 +676,33 @@ document.addEventListener('keydown', (e) => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && ui.deviceId) deleteDevice(devById(ui.deviceId));
 });
 
-render();
+$('#modal').addEventListener('close', () => cloud.enabled && cloud.flushPending());
+
+if (cloud.enabled) {
+  render();
+  cloud.start({
+    onError: toast,
+    onData(sites, teamId, switched) {
+      state.sites = sites;
+      if (switched) {
+        state.currentSiteId = localStorage.getItem('rackmap.site.' + teamId) || null;
+        ui.rackId = null; ui.deviceId = null; fit3d = true;
+        offerLocalCopy(teamId);
+      }
+      render();
+    },
+  }).catch((e) => toast(e.message));
+} else {
+  render();
+}
 resize();
+
+// First time in an empty team: offer to copy data saved in this browser before sign-in existed.
+function offerLocalCopy(teamId) {
+  if (state.sites.length || !canEdit() || localStorage.getItem('rackmap.offered.' + teamId)) return;
+  let local; try { local = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return; }
+  if (!local?.sites?.length) return;
+  localStorage.setItem('rackmap.offered.' + teamId, '1');
+  if (!confirm(`This browser has ${local.sites.length} site(s) saved locally. Copy them into "${cloud.team.name}" so your team can see them?`)) return;
+  state = remapIds(local); commit();
+}

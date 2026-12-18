@@ -22,5 +22,19 @@ Can be hosted on any static host (IIS, nginx, SharePoint/Teams site, GitHub Page
 - **Per-rack stats**: U used/free, estimated power draw, device counts by type
 - **Backup**: export or import everything as JSON
 
-## Data
-Data is stored in the browser's localStorage. It is per-browser and per-machine, so use **Export** for backups and to move data between machines. A shared multi-user backend is not included.
+## Shared database & sign-in (Supabase)
+RackMap stores data in a Supabase project (connection details in `config.js`; schema in `supabase/schema.sql`).
+
+- **Accounts**: email + password sign-up, email confirmation, password reset.
+- **Teams**: each team has its own sites, racks, devices and connections. A user can belong to several teams and switch between them in the top bar.
+- **Roles**: *owner* (manage members, rename/delete team), *editor* (change documentation), *viewer* (read-only). Enforced by row-level security in the database, not only in the app.
+- **Invites**: an owner invites an email address under **Team**. When that person signs up or signs in with that address, they join automatically.
+- **Live updates**: changes by teammates appear within a second or two.
+- **Migrating local data**: the first time you open an empty team, RackMap offers to copy any data saved in that browser from local-only mode. You can also **Import** a JSON backup into a team.
+
+### One-time Supabase setup (dashboard)
+In Supabase → Authentication → URL Configuration, set **Site URL** to the address where you host RackMap
+(e.g. `https://rackmap.yourcompany.com/`) and add it under **Redirect URLs**. Confirmation and password-reset emails link there.
+Supabase's built-in email sender is rate-limited and meant for testing; for real use, configure your own SMTP under Authentication → Emails.
+
+Blank out `config.js` to run in local-only mode (data in the browser's localStorage).
