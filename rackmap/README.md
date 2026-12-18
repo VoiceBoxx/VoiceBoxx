@@ -38,3 +38,10 @@ In Supabase → Authentication → URL Configuration, set **Site URL** to the ad
 Supabase's built-in email sender is rate-limited and meant for testing; for real use, configure your own SMTP under Authentication → Emails.
 
 Blank out `config.js` to run in local-only mode (data in the browser's localStorage).
+
+## Deploying to Cloudflare
+Live at https://rackmap.byronsmuzik.workers.dev (Cloudflare Worker `rackmap`).
+
+- **From this machine:** `node scripts/build-worker.mjs && npx wrangler deploy -c wrangler.inline.jsonc`
+  (bundles the files into the Worker; needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`).
+- **From GitHub (Workers Builds):** connect the repo in the Cloudflare dashboard; it uses `wrangler.jsonc`, which serves `rackmap/` as static assets.

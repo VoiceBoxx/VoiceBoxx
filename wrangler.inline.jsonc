@@ -1,0 +1,9 @@
+// Direct deploy without asset upload: run `node scripts/build-worker.mjs` first.
+{
+  "name": "rackmap",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "no_bundle": true,
+  "workers_dev": true,
+  "preview_urls": false
+}
