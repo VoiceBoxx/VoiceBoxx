@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RackMap — Network Closet Documentation</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">▦</span> RackMap</div>
+  <div class="site-picker">
+    <select id="siteSelect" aria-label="Site"></select>
+    <button id="addSiteBtn" title="Add site">+ Site</button>
+    <button id="editSiteBtn" title="Edit site">Edit</button>
+  </div>
+  <div class="search">
+    <input id="searchInput" type="search" placeholder="Search devices, IPs, serials…" autocomplete="off">
+    <div id="searchResults" class="search-results hidden"></div>
+  </div>
+  <div class="top-actions">
+    <button id="exportBtn">Export</button>
+    <button id="importBtn">Import</button>
+    <input id="importFile" type="file" accept="application/json" hidden>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <h2>Racks &amp; closets</h2>
+      <button id="addRackBtn" class="primary">+ Rack</button>
+    </div>
+    <ul id="rackList" class="rack-list"></ul>
+    <div id="siteInfo" class="site-info"></div>
+  </aside>
+
+  <main class="main">
+    <nav class="tabs">
+      <button data-tab="view3d" class="active">3D view</button>
+      <button data-tab="elevation">Elevation</button>
+      <button data-tab="inventory">Inventory</button>
+      <button data-tab="connections">Connections</button>
+    </nav>
+    <section id="tab-view3d" class="tab active">
+      <div id="viewer" class="viewer"></div>
+      <div class="viewer-hint">Drag to orbit · Scroll to zoom · Right-drag to pan · Click a device to select</div>
+    </section>
+    <section id="tab-elevation" class="tab">
+      <div class="tab-toolbar">
+        <span id="elevTitle"></span>
+        <span class="spacer"></span>
+        <button id="addDeviceBtn" class="primary">+ Device</button>
+        <button id="printBtn">Print</button>
+      </div>
+      <div id="elevation" class="elevation"></div>
+    </section>
+    <section id="tab-inventory" class="tab">
+      <div class="tab-toolbar">
+        <input id="invFilter" type="search" placeholder="Filter…">
+        <select id="invType"><option value="">All types</option></select>
+        <span class="spacer"></span>
+        <button id="csvBtn">Export CSV</button>
+      </div>
+      <div class="table-wrap"><table id="invTable" class="table"></table></div>
+    </section>
+    <section id="tab-connections" class="tab">
+      <div class="tab-toolbar">
+        <input id="connFilter" type="search" placeholder="Filter…">
+        <span class="spacer"></span>
+        <button id="addConnBtn" class="primary">+ Connection</button>
+      </div>
+      <div class="table-wrap"><table id="connTable" class="table"></table></div>
+    </section>
+  </main>
+
+  <aside id="details" class="details"></aside>
+</div>
+
+<dialog id="modal">
+  <form id="modalForm" method="dialog">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody" class="form-grid"></div>
+    <p id="modalError" class="error"></p>
+    <div class="modal-actions">
+      <button type="button" id="modalCancel">Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
